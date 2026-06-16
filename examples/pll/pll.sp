@@ -1,14 +1,13 @@
 * Charge-pump PLL — behavioral analog model
 * Simplified CP-PLL with VCO, charge pump, and loop filter
 *
-* Ports: ref_clk fb_clk up down vco_out vdd vss
+* Ports: clk_ref up down vco_out vdd vss
 *
-* Digital side provides: ref_clk (reference clock input)
+* Digital side provides: clk_ref (reference clock input)
 * Digital side reads:    vco_out (VCO output, fed back as fb_clk after divider)
 * Digital side drives:   up, down (phase detector outputs)
-*                        fb_clk (divided VCO output, fed back from digital)
 
-.subckt pll ref_clk fb_clk up down vco_out vdd vss
+.subckt pll clk_ref up down vco_out vdd vss
 
 * --- Charge Pump ---
 * UP current source: sources current when UP is high

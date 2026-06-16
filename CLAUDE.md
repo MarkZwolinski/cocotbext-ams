@@ -14,11 +14,13 @@ mypy src/cocotbext/ams/ --ignore-missing-imports  # Type check
 ruff check src/ tests/         # Lint
 ```
 
-Integration examples (require ngspice + iverilog):
+Integration examples (require ngspice + verilator):
 ```bash
-cd examples/sar_adc && make SIM=icarus
-cd examples/pll && make SIM=icarus
+cd examples/sar_adc && make SIM=verilator
+cd examples/pll && make SIM=verilator
 ```
+
+> **Note:** OSS-CAD-Suite's `vvp` has a GLIBC mismatch with the venv's cocotb libs; use `SIM=verilator` instead of `SIM=icarus`.
 
 ## Architecture
 

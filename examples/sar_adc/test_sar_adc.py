@@ -2,51 +2,74 @@
 # Copyright (c) 2026, Matthew Guthaus
 # See LICENSE for details.
 
-"""cocotb test for SAR ADC mixed-signal co-simulation example."""
+"""cocotb test for SAR ADC mixed-signal co-simulation example.
+
+The analog side (ngspice) provides a behavioral comparator: comp_out goes
+high when ain > vref.  The digital side (this test) implements the 10-bit
+successive-approximation binary search:
+  - set_analog_input() adjusts the vref threshold each step
+  - dut.dut.comp_out is read directly (it is the handle the bridge Forces)
+"""
 
 import cocotb
-from cocotb.clock import Clock
-from cocotb.triggers import RisingEdge, Timer
+from cocotb.triggers import Timer
 
 from cocotbext.ams import AnalogBlock, DigitalPin, MixedSignalBridge
+
+AIN_V = 0.9   # analog voltage to convert
+VDD   = 1.8
 
 
 @cocotb.test()
 async def test_sar_adc(dut):
-    """Exercise the SAR ADC with a known analog input and verify the digital output."""
+    """10-bit SAR binary search via analog vref control."""
 
     adc = AnalogBlock(
         name="dut",
         spice_file="sar_adc.sp",
         subcircuit="sar_adc",
         digital_pins={
-            "clk":        DigitalPin("input"),
-            "start_conv": DigitalPin("input"),
-            "data_out":   DigitalPin("output", width=10),
+            "comp_out": DigitalPin("output"),
         },
-        analog_inputs={"ain": 0.9},
-        vdd=1.8,
+        analog_inputs={
+            "ain":  AIN_V,   # the unknown voltage (fixed throughout)
+            "vref": VDD / 2, # DAC threshold (updated each SAR step)
+        },
+        vdd=VDD,
     )
 
-    bridge = MixedSignalBridge(dut, [adc], max_sync_interval_ns=50)
-    await bridge.start(duration_ns=100_000)
+    bridge = MixedSignalBridge(dut, [adc], max_sync_interval_ns=10)
 
-    # Start clock
-    cocotb.start_soon(Clock(dut.clk, 100, "ns").start())
-    await Timer(1, "us")
+    result = 0
+    vref   = VDD / 2
+    step   = VDD / 4
 
-    # Trigger conversion
-    dut.start_conv.value = 1
-    await RisingEdge(dut.clk)
-    dut.start_conv.value = 0
+    async def sar_search():
+        nonlocal result, vref, step
+        # Let the simulation initialise before starting the binary search
+        await Timer(500, "ns")
+        for bit in range(9, -1, -1):
+            bridge.set_analog_input("dut", "vref", vref)
+            # Wait for SPICE to settle and the bridge to sync comp_out
+            await Timer(300, "ns")
+            # Read the SPICE node voltage directly — bypasses VPI Force/read
+            # limitations in Verilator.  _node_voltages["comp_out"] is
+            # populated by ngspice's SendData callback at every timestep.
+            comp_v = bridge.get_analog_voltage("dut", "comp_out")
+            comp = 1 if comp_v >= VDD / 2 else 0
+            if comp:           # ain >= vref → keep this bit, raise vref
+                result |= (1 << bit)
+                vref += step
+            else:              # ain < vref → skip this bit, lower vref
+                vref -= step
+            step /= 2
 
-    # Wait for SAR conversion (10 bit cycles + margin)
-    for _ in range(12):
-        await RisingEdge(dut.clk)
+    cocotb.start_soon(sar_search())
+    # 500 ns init + 10 bits × 300 ns + margin
+    await bridge.start(duration_ns=5_000)
 
-    result = int(dut.data_out.value)
-    expected = int(0.9 / 1.8 * 1023)
+    expected = int(AIN_V / VDD * 1023)
     cocotb.log.info(f"ADC result: {result}, expected: ~{expected}")
-    assert abs(result - expected) < 5, f"ADC result {result} too far from expected {expected}"
-
-    await bridge.stop()
+    assert abs(result - expected) < 5, (
+        f"ADC result {result} too far from expected {expected}"
+    )

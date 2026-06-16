@@ -7,22 +7,13 @@
 `timescale 1ns/1ps
 
 module tb_sar_adc;
-    reg        clk;
-    reg        start_conv;
-    wire [9:0] data_out;
-    wire       ain;
+    wire comp_out;
+    wire ain;
 
     sar_adc dut (
-        .clk(clk),
-        .start_conv(start_conv),
-        .data_out(data_out),
+        .comp_out(comp_out),
         .ain(ain)
     );
-
-    initial begin
-        clk = 0;
-        start_conv = 0;
-    end
 
     // Dump waveforms
     initial begin

@@ -3,14 +3,12 @@
 // See LICENSE for details.
 
 // Verilog black-box stub for the SAR ADC analog block.
-// Output ports are reg so the bridge can Force values onto them.
-// The analog-only port (ain) remains X in the digital domain.
+// The bridge reads comp_out from SPICE and Forces it onto this reg.
+// ain is analog-only and stays X in the digital domain.
 
 module sar_adc(
-    input  wire        clk,
-    input  wire        start_conv,
-    output reg  [9:0]  data_out,
-    input  wire        ain          // analog pin - stays X
+    output reg  comp_out,  // comparator result: high when ain > vref
+    input  wire ain        // analog input — stays X
 );
-    initial data_out = 10'bx;
+    initial comp_out = 0;
 endmodule

@@ -3,6 +3,6 @@ VERILOG_SOURCES = $(PWD)/pll_stub.sv $(PWD)/tb_pll.sv
 TOPLEVEL = tb_pll
 MODULE = test_pll
 
-SIM ?= icarus
+SIM ?= verilator
 
 include $(shell cocotb-config --makefiles)/Makefile.sim
