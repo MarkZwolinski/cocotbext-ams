@@ -5,7 +5,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Build & Test Commands
 
 ```bash
-pip install -e ".[dev]"        # Install for development
+pip install -e ".[dev]"        # Install for development (only installs pytest)
+pip install mypy ruff          # Lint/type-check tools (not in [dev] extras)
 pytest tests/ -v               # Run all unit tests
 pytest tests/test_pins.py -v   # Run a single test file
 pytest tests/ -k "test_hysteresis"  # Run tests matching pattern
@@ -46,6 +47,19 @@ _bridge.py (MixedSignalBridge, AnalogBlock)
 
 `SimulatorInterface` ABC holds all shared state (`_vsrc_values`, `_node_voltages`, `_spice_time`, `_next_sync_time`, `_prev_digital_values`, `_output_pin_configs`, `_vcd_writer`, etc.) and implements `_check_crossings()` and `_write_vcd()`. Subclasses implement `load_circuit()`, `run_simulation()`, `get_node_voltage()`, `set_vsrc()`, `halt()`, `reset()`, `is_running()`.
 
+### Public API
+
+`from cocotbext.ams import AnalogBlock, DigitalPin, MixedSignalBridge, AnalogVcdWriter`
+
+- `MixedSignalBridge.start(duration_ns, analog_vcd=None, vcd_nodes=None)` — load circuits and run
+- `MixedSignalBridge.stop()` — halt and release forced signals
+- `MixedSignalBridge.set_analog_input(block_name, input_name, voltage)` — change analog input at runtime
+- `MixedSignalBridge.get_analog_voltage(block_name, node)` — probe any SPICE node voltage
+
+### Verilog Stub Requirement
+
+Analog **output** pins must be declared `reg` (not `wire`) in the Verilog stub so cocotb's `Force`/`Release` mechanism can drive them. Analog-only pins (not in `digital_pins`) should stay `X`; do not initialize them in the stub.
+
 ### Two Asymmetric Data Paths
 
 **Digital → Analog:** `ValueChange` monitor coroutines update `_vsrc_values` dict instantly. For ngspice, it reads these via `GetVSRCData` callback. For Xyce, they are pushed via `xyce_updateTimeVoltagePairs()` at each step.
@@ -79,6 +93,15 @@ The `simulator=` parameter on `generate_netlist()` dispatches to the right gener
 ### Vector Name Normalization
 
 ngspice reports names as `"tran1.v(d0)"`, `"v(d0)"`, or `"d0"`. All forms are stored in `_node_voltages` so lookups work with any variant. Xyce stores both the expression form (`v(d0)`) and bare name (`d0`).
+
+### Debug Logging
+
+```python
+import logging
+logging.getLogger("cocotbext.ams").setLevel(logging.DEBUG)
+```
+
+Emits threshold crossing events (pin name, old/new value, voltage, timestamp) and sync-point traces.
 
 ## Testing Conventions
 
