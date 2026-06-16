@@ -5,5 +5,6 @@ MODULE = test_sar_adc
 
 # Use Icarus Verilog by default
 SIM ?= icarus
+EXTRA_ARGS += --trace
 
 include $(shell cocotb-config --makefiles)/Makefile.sim

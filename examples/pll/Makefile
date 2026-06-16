@@ -4,5 +4,6 @@ TOPLEVEL = tb_pll
 MODULE = test_pll
 
 SIM ?= verilator
+EXTRA_ARGS += --trace
 
 include $(shell cocotb-config --makefiles)/Makefile.sim
