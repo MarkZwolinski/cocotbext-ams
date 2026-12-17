@@ -1,0 +1,35 @@
+* Plain ngspice run of the closed-loop fixture (no cocotb): PWL sources stand in for the
+* inputs test_closed_loop.py drives.  Run: ngspice -b plain_closed_loop.cir
+* PDK_ROOT must point at the sky130 PDK (default ~/pdk; see README).
+.lib $PDK_ROOT/sky130A/libs.tech/combined/sky130.lib.spice tt
+.temp 27
+* the Verilog-A hold-based instruments (slew, settling, tracking) need Gear: trapezoidal
+* integration rings at their track/hold switches and moves the held value by ~1-2 ns
+.option method=gear
+.include closed_loop.sp
+X1 vstep vset vrup vrdn vdd vss closed_loop
+VDD vdd 0 1.8
+VSS vss 0 0
+VSTEP vstep 0 pwl(0 0.5 2u 0.5 2.001u 1.0 3u 1.0 3.001u 0.5)
+VSET vset 0 pwl(0 0.85 2u 0.85 2.001u 0.95)
+VRUP vrup 0 pwl(0 0.9 10u 0.9 55u 1.8)
+VRDN vrdn 0 pwl(0 0.9 10u 0.9 55u 0)
+.control
+set idir = ../../instruments/spice
+* 1. transient from the operating point (no uic)
+tran 10n 60u
+write plain_closed_loop_tran.raw
+* the settling step time: the middle of the 1 ns PWL edge
+set inst_step = 2.0005u
+source measure/closed_loop_tran.sp
+* 2. operating point and gate on the bandwidth follower, then AC
+* keep the gate's device parameters in the op raw file too (for run_on_raw.py)
+save all @m.x1.xbw.xm1.msky130_fd_pr__nfet_01v8_lvt[vds] @m.x1.xbw.xm1.msky130_fd_pr__nfet_01v8_lvt[vdsat] @m.x1.xbw.xm2.msky130_fd_pr__nfet_01v8_lvt[vds] @m.x1.xbw.xm2.msky130_fd_pr__nfet_01v8_lvt[vdsat] @m.x1.xbw.xm3.msky130_fd_pr__pfet_01v8[vds] @m.x1.xbw.xm3.msky130_fd_pr__pfet_01v8[vdsat] @m.x1.xbw.xm4.msky130_fd_pr__pfet_01v8[vds] @m.x1.xbw.xm4.msky130_fd_pr__pfet_01v8[vdsat] @m.x1.xbw.xm5.msky130_fd_pr__nfet_01v8[vds] @m.x1.xbw.xm5.msky130_fd_pr__nfet_01v8[vdsat] @m.x1.xbw.xm6.msky130_fd_pr__nfet_01v8[vds] @m.x1.xbw.xm6.msky130_fd_pr__nfet_01v8[vdsat] @m.x1.xbw.xm7.msky130_fd_pr__pfet_01v8[vds] @m.x1.xbw.xm7.msky130_fd_pr__pfet_01v8[vdsat]
+op
+write plain_closed_loop_op.raw
+source measure/closed_loop_op.sp
+ac dec 40 1k 1e9
+write plain_closed_loop_ac.raw
+source measure/closed_loop_ac.sp
+.endc
+.end

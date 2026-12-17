@@ -1,0 +1,30 @@
+# DUTh sky130 op-amp: reference values and (optional) spec limits.
+# ref: the authors' simulated "pre" (pre-layout) results, tt, 27 C, VDD 1.8 V, CL 5 pF, Vcm 0.9 V,
+#      from JasonDim/duth-sky130-opamp-tinytapeout (commit 50cf373), README results table.
+#      They are a second simulation, not silicon: they check the instruments, not the design.
+# lo/hi: spec limits, left empty for the user to set; a measurement with no limits has no PASS/FAIL.
+source: "JasonDim/duth-sky130-opamp-tinytapeout @ 50cf3739f52e8f1b3b31ea1af638111747500ac6, pre-layout results"
+measurements:
+  op_gate:         {unit: failures, hi: 0, note: "amplifier MOSFETs M1-M7 saturated, output within 5 mV of Vcm"}
+  supply_current:  {unit: uA,   ref: 196.3}
+  offset:          {unit: uV,   ref: 3.246, note: "systematic, unity follower"}
+  dc_gain:         {unit: dB,   ref: 72.45}
+  ugf:             {unit: MHz,  ref: 14.88}
+  gbw:             {unit: MHz,  ref: 16.41}
+  phase_margin:    {unit: deg,  ref: 63.61}
+  gain_margin:     {unit: dB,   ref: 23.03}
+  cmrr:            {unit: dB,   ref: 68.44, note: "at 1 Hz"}
+  psrr_p:          {unit: dB,   ref: 83.28, note: "at 1 Hz"}
+  psrr_n:          {unit: dB,   ref: 71.47, note: "at 1 Hz"}
+  slew_rise:       {unit: V/us, ref: 17.01, note: "follower, 0.5 -> 1.0 V, 20-80 %"}
+  slew_fall:       {unit: V/us, ref: 12.27}
+  settle_1pct:     {unit: ns,   ref: 47.75, note: "follower, 100 mV step, 1 mV band"}
+  settle_01pct:    {unit: ns,   ref: 56.25, note: "0.1 mV band"}
+  overshoot:       {unit: "%",  ref: 4.152}
+  cl_gain:         {unit: V/V,  note: "inverting, G = -1 (100 kohm), 0.4 V at 100 kHz; no published value"}
+  thd:             {unit: "%",  note: "same stage, harmonics 2-5; no published value"}
+  cl_bandwidth:    {unit: MHz,  ref: 24.02, note: "unity follower, -3 dB"}
+  icmr_hi:         {unit: V,    ref: 1.425, note: "follower error within 10 mV of its value at Vcm"}
+  icmr_lo:         {unit: V,    ref: 0.2298}
+  swing_hi:        {unit: V,    ref: 1.745, note: "inverting G = -1, error within 10 mV"}
+  swing_lo:        {unit: V,    ref: 0.007245}

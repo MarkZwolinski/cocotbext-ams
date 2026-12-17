@@ -1,0 +1,11 @@
+# fetched by get_opamp.sh (not redistributed)
+duth_opamp.spice
+# simulation output
+sim_build/
+results.xml
+*.vcd
+*.raw
+*.log
+run_all.out
+results_*.json
+__pycache__/

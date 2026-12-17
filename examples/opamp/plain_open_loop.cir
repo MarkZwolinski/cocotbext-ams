@@ -1,0 +1,27 @@
+* Plain ngspice run of the open-loop fixture (no cocotb): the same netlist and the same
+* SPICE and Verilog-A instruments as test_open_loop.py.  Run: ngspice -b plain_open_loop.cir
+* PDK_ROOT must point at the sky130 PDK (default ~/pdk; see README).
+.lib $PDK_ROOT/sky130A/libs.tech/combined/sky130.lib.spice tt
+.temp 27
+.include open_loop.sp
+X1 vdd vss open_loop
+VDD vdd 0 1.8
+VSS vss 0 0
+.control
+set idir = ../../instruments/spice
+* 1. transient from the operating point (no uic); the Verilog-A monitors run here
+tran 10n 2u
+write plain_open_loop_tran.raw
+source measure/open_loop_tran.sp
+* 2. operating point, then the gate
+* keep the gate's device parameters in the op raw file too (for run_on_raw.py)
+save all @m.x1.xdm.xm1.msky130_fd_pr__nfet_01v8_lvt[vds] @m.x1.xdm.xm1.msky130_fd_pr__nfet_01v8_lvt[vdsat] @m.x1.xdm.xm2.msky130_fd_pr__nfet_01v8_lvt[vds] @m.x1.xdm.xm2.msky130_fd_pr__nfet_01v8_lvt[vdsat] @m.x1.xdm.xm3.msky130_fd_pr__pfet_01v8[vds] @m.x1.xdm.xm3.msky130_fd_pr__pfet_01v8[vdsat] @m.x1.xdm.xm4.msky130_fd_pr__pfet_01v8[vds] @m.x1.xdm.xm4.msky130_fd_pr__pfet_01v8[vdsat] @m.x1.xdm.xm5.msky130_fd_pr__nfet_01v8[vds] @m.x1.xdm.xm5.msky130_fd_pr__nfet_01v8[vdsat] @m.x1.xdm.xm6.msky130_fd_pr__nfet_01v8[vds] @m.x1.xdm.xm6.msky130_fd_pr__nfet_01v8[vdsat] @m.x1.xdm.xm7.msky130_fd_pr__pfet_01v8[vds] @m.x1.xdm.xm7.msky130_fd_pr__pfet_01v8[vdsat]
+op
+write plain_open_loop_op.raw
+source measure/open_loop_op.sp
+* 3. AC (test_open_loop.py runs it only if the gate reported 0 failures)
+ac dec 40 0.1 1e9
+write plain_open_loop_ac.raw
+source measure/open_loop_ac.sp
+.endc
+.end
