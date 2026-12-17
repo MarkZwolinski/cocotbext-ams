@@ -157,6 +157,7 @@ class NgspiceInterface(SimulatorInterface):
         self._cb_get_isrc_data = GET_ISRC_DATA(self._on_get_isrc_data)
         self._cb_get_sync_data = GET_SYNC_DATA(self._on_get_sync_data)
 
+        self._output: list[str] = []
         self._setup_signatures()
 
         self._lib.ngSpice_Init(
@@ -201,6 +202,9 @@ class NgspiceInterface(SimulatorInterface):
 
     def _on_send_char(self, msg: bytes, ident: int, userdata: Any) -> int:
         text = msg.decode("utf-8", errors="replace") if msg else ""
+        # Keep the output so callers can read results printed by ngspice
+        # commands (meas, print, echo).  "stdout " prefix is stripped.
+        self._output.append(text[7:] if text.startswith("stdout ") else text)
         if text.startswith("stderr"):
             log.warning("ngspice: %s", text[7:].strip())
         else:
@@ -325,7 +329,11 @@ class NgspiceInterface(SimulatorInterface):
 
         time_to_sync = self._next_sync_time - ckttime
 
-        if time_to_sync <= 0:
+        # Treat a sync point less than 1 fs away as reached.  Otherwise
+        # rounding can leave ckttime a hair short of it, the clamp below
+        # shrinks the step to ~1e-25 s, and ngspice aborts the transient with
+        # "Timestep too small".
+        if time_to_sync <= 1e-15:
             # Reached fallback sync point — hand control to cocotb.
             self._spice_time = ckttime
             if self._on_sync_point is not None:
@@ -362,7 +370,7 @@ class NgspiceInterface(SimulatorInterface):
 
     def run_simulation(self, tran_step: str, tran_stop: str) -> None:
         """Run a transient simulation via ngspice's tran command."""
-        self.command(f"tran {tran_step} {tran_stop} uic")
+        self.command(f"tran {tran_step} {tran_stop}" + (" uic" if self._uic else ""))
 
     def command(self, cmd: str) -> None:
         """Send a command to ngspice for immediate execution."""
@@ -379,6 +387,41 @@ class NgspiceInterface(SimulatorInterface):
         if vi.v_length <= 0:
             raise ValueError(f"Vector '{name}' has no data")
         return vi.v_realdata[vi.v_length - 1]
+
+    def get_vector_data(self, name: str) -> Any:
+        """Return the whole vector ``name`` of the current plot.
+
+        A real vector comes back as a float numpy array, a complex one (AC
+        analysis) as a complex numpy array.  ``name`` may carry a plot
+        prefix, e.g. ``"tran1.v(out)"``.
+        """
+        import numpy as np
+
+        vec_info = self._lib.ngGet_Vec_Info(name.encode("utf-8"))
+        if not vec_info:
+            raise KeyError(f"Vector '{name}' not found")
+        vi = vec_info.contents
+        n = vi.v_length
+        if n <= 0:
+            return np.zeros(0)
+        if vi.v_realdata:
+            return np.ctypeslib.as_array(vi.v_realdata, shape=(n,)).copy()
+        if vi.v_compdata:
+            raw = np.ctypeslib.as_array(
+                ctypes.cast(vi.v_compdata, ctypes.POINTER(ctypes.c_double)),
+                shape=(2 * n,),
+            )
+            return raw[0::2] + 1j * raw[1::2]
+        raise ValueError(f"Vector '{name}' has no data")
+
+    def current_plot(self) -> str:
+        """Name of the current ngspice plot (e.g. ``"tran1"``, ``"ac1"``)."""
+        return self._lib.ngSpice_CurPlot().decode("utf-8")
+
+    def take_output(self) -> list[str]:
+        """Return and clear the ngspice output lines collected so far."""
+        out, self._output = self._output, []
+        return out
 
     def get_node_voltage(self, node: str) -> float:
         """Get a node voltage from the SendData cache."""

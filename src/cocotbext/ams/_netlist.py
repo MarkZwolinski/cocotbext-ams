@@ -40,6 +40,7 @@ def generate_netlist(
     tran_stop: str = "100u",
     extra_lines: list[str] | None = None,
     simulator: str = "ngspice",
+    uic: bool = True,
 ) -> list[str]:
     """Generate a complete SPICE deck wrapping the user's subcircuit.
 
@@ -53,6 +54,8 @@ def generate_netlist(
         tran_step: Transient analysis step size.
         tran_stop: Transient analysis stop time.
         extra_lines: Additional SPICE lines to include.
+        uic: Start the transient from initial conditions (``True``) or
+            from the DC operating point (``False``).  ngspice only.
         simulator: Simulator backend — ``"ngspice"`` or ``"xyce"``.
 
     Returns:
@@ -61,7 +64,7 @@ def generate_netlist(
     if simulator == "ngspice":
         return _generate_netlist_ngspice(
             spice_file, subcircuit, digital_pins, analog_inputs,
-            vdd, vss, tran_step, tran_stop, extra_lines,
+            vdd, vss, tran_step, tran_stop, extra_lines, uic,
         )
     elif simulator == "xyce":
         return _generate_netlist_xyce(
@@ -109,6 +112,7 @@ def _generate_netlist_ngspice(
     tran_step: str,
     tran_stop: str,
     extra_lines: list[str] | None,
+    uic: bool = True,
 ) -> list[str]:
     """Generate an ngspice-format netlist with EXTERNAL voltage sources."""
     spice_path = _validate_spice_file(spice_file, subcircuit)
@@ -154,7 +158,12 @@ def _generate_netlist_ngspice(
         lines.append("")
         lines.append("* Analog input sources (EXTERNAL — controllable at runtime)")
         for name, voltage in analog_inputs.items():
-            lines.append(f"v_{name} {name} 0 dc {voltage} external")
+            # No "dc" value: ngspice adds an EXTERNAL source's dc value to the
+            # callback value in a transient, which would count the initial
+            # voltage twice.  Without it the source is exactly the value set
+            # through the callback (the bridge sets the initial voltage before
+            # the run), in the transient and in a later "op" alike.
+            lines.append(f"v_{name} {name} 0 external")
             port_connections.append(name)
 
     # Power supplies
@@ -176,7 +185,7 @@ def _generate_netlist_ngspice(
 
     # Transient analysis
     lines.append("")
-    lines.append(f".tran {tran_step} {tran_stop} uic")
+    lines.append(f".tran {tran_step} {tran_stop}" + (" uic" if uic else ""))
 
     if extra_lines:
         lines.append("")

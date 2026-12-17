@@ -52,6 +52,10 @@ class SimulatorInterface(ABC):
         # Event signaled when simulator pauses
         self._sim_paused = threading.Event()
 
+        # Start the transient from initial conditions (True, the original
+        # behaviour) or from the DC operating point (False).  Set by the bridge.
+        self._uic: bool = True
+
     def _check_crossings(self) -> None:
         """Check output pins for threshold crossings after voltage update."""
         # Performance optimization: skip event-driven crossings and rely on

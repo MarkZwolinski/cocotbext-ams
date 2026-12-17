@@ -48,7 +48,7 @@ def test_generate_basic_netlist():
     assert "v(data_out_3)" in text
 
     # Check analog input source (EXTERNAL for runtime control)
-    assert "v_ain ain 0 dc 0.9 external" in text
+    assert "v_ain ain 0 external" in text
 
     # Check power supplies
     assert "v_vdd vdd 0 dc 1.8" in text

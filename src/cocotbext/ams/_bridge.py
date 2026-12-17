@@ -155,6 +155,7 @@ class MixedSignalBridge:
         duration_ns: float,
         analog_vcd: str | Path | None = None,
         vcd_nodes: list[str] | None = None,
+        uic: bool = True,
     ) -> None:
         """Start the mixed-signal co-simulation.
 
@@ -168,6 +169,13 @@ class MixedSignalBridge:
                 ``None`` (default) disables recording.
             vcd_nodes: Additional SPICE node names to record in the analog
                 VCD.  Output pin nodes are always included automatically.
+            uic: ``True`` (default) starts the transient from initial
+                conditions (all nodes at 0 V, so supplies ramp up from 0).
+                ``False`` starts it from the DC operating point.  ngspice only.
+
+        After this returns, the same ngspice instance stays loaded: use
+        :meth:`command` to run further analyses (``op``, ``ac``, ``meas``,
+        ``fourier``) and :meth:`get_vector` to read their results.
         """
         if self._running:
             raise RuntimeError("Bridge is already running")
@@ -178,6 +186,7 @@ class MixedSignalBridge:
 
         sim = self._create_simulator(simulator)
         self._sim = sim
+        sim._uic = uic
         self._running = True
         self._last_sync_spice_time = 0.0
 
@@ -202,6 +211,7 @@ class MixedSignalBridge:
                 tran_stop=tran_stop,
                 extra_lines=block.extra_lines or None,
                 simulator=block.simulator,
+                uic=uic,
             )
             sim.load_circuit(netlist_lines)
 
@@ -279,6 +289,7 @@ class MixedSignalBridge:
             # Close analog VCD file even if simulation threw an exception
             if sim._vcd_writer is not None:
                 sim._vcd_writer.close()
+                sim._vcd_writer = None   # later analyses (op, ac) must not write to it
                 log.info("Analog VCD written to: %s", analog_vcd)
 
         log.info("Mixed-signal co-simulation finished")
@@ -301,6 +312,47 @@ class MixedSignalBridge:
             self._release_outputs(block)
 
         log.info("Mixed-signal co-simulation stopped")
+
+    # ------------------------------------------------------------------ #
+    # Analyses after the transient
+    # ------------------------------------------------------------------ #
+
+    def _finished_ngspice(self) -> Any:
+        if self._sim is None:
+            raise RuntimeError("start() has not been run")
+        if self._running:
+            raise RuntimeError("the transient is still running; wait for start() to return")
+        if not hasattr(self._sim, "take_output"):
+            raise NotImplementedError("only the ngspice backend supports this")
+        return self._sim
+
+    def command(self, cmd: str) -> list[str]:
+        """Run an ngspice command in the same instance, after :meth:`start`.
+
+        Use it for further analyses on the loaded circuit, e.g. ``"op"``,
+        ``"alter @vin[acmag]=1"``, ``"ac dec 40 1 1e9"``,
+        ``"meas ac a0 find vdb(out) at=1"`` or ``"fourier 1k v(out)"``.
+        Returns the lines ngspice printed while running it.
+        """
+        sim = self._finished_ngspice()
+        sim.take_output()
+        sim.command(cmd)
+        return sim.take_output()
+
+    def get_vector(self, name: str) -> Any:
+        """Return a whole vector of the current (or a named) plot.
+
+        ``name`` is an ngspice vector name, optionally with a plot prefix:
+        ``"v(out)"``, ``"time"``, ``"frequency"``, ``"ac1.v(out)"``,
+        ``"tran1.v(out)"``.  Real vectors are float numpy arrays; AC vectors
+        are complex numpy arrays.  Unlike :meth:`get_analog_voltage`, this has
+        the full ngspice time resolution, not just the sync-point samples.
+        """
+        return self._finished_ngspice().get_vector_data(name)
+
+    def current_plot(self) -> str:
+        """The name of the current ngspice plot (``"tran1"``, ``"op1"``, ``"ac1"``...)."""
+        return self._finished_ngspice().current_plot()
 
     def set_analog_input(self, block_name: str, input_name: str, voltage: float) -> None:
         """Change an analog input voltage at runtime.
