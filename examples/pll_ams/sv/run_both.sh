@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Run the PLL example under Verilator, Icarus and GHDL (VHDL); logs run_<sim>.log; VCDs kept per simulator.
+# Run the SystemVerilog PLL under Verilator, then Icarus; logs run_<sim>.log; VCDs kept per simulator.
 cd "$(dirname "$0")"
-export PATH=$HOME/Projects/cocotbext-ams/.venv/bin:/opt/eda/current/bin:$PATH
-for sim in ${SIMS:-verilator icarus ghdl}; do
+# Uses the repository's .venv if there is one; ngspice, openvaf-r, verilator and iverilog must be on PATH
+[ -d ../../../.venv/bin ] && export PATH="$(cd ../../../.venv/bin && pwd):$PATH"
+for sim in verilator icarus; do
   rm -rf sim_build results.xml
   SECONDS=0; timeout 1800 make SIM=$sim > run_$sim.log 2>&1; rc=$?
   echo "== $sim: make rc $rc after ${SECONDS}s"

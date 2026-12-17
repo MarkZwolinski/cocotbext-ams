@@ -1,0 +1,9 @@
+// lpf.va without laplace_nd (not in OpenVAF): T*dV(Ao)/dt + V(Ao) = V(Ai), the same 1/(1+sT).
+`include "disciplines.vams"
+module lpf (Ao, Ai);
+inout Ao, Ai;
+electrical Ao, Ai;
+parameter real T = 1e-6 from [0:inf);
+analog
+  I(Ao) <+ V(Ao) - V(Ai) + T*ddt(V(Ao));
+endmodule

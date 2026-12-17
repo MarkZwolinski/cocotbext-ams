@@ -1,4 +1,4 @@
-PLL plots from the cocotbext-ams GHDL (VHDL) run (pll_ghdl.raw, made by vcd2raw.py)
+PLL plots from the cocotbext-ams GHDL (VHDL) run (pll_ghdl.raw, made by ../vcd2raw.py)
 * Interactive: ngspice -i plot_ghdl.sp (needs a terminal: plot is ignored in batch mode)
 .control
 load pll_ghdl.raw

@@ -1,0 +1,3 @@
+* Read by libngspice at start-up: load the Verilog-A filter and VCO.
+osdi lpf.osdi
+osdi vco.osdi

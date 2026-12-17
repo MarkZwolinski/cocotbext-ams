@@ -1,4 +1,4 @@
-// The digital side of pll.va (examples/pll): reference clock, phase detector P0, counter C0.
+// The digital side of the PLL (pll.va in Zwolinski 2009; see ../README.md): reference clock, phase detector P0, counter C0.
 // The analogue part (L0, L1, V0; D0 and D1 are the bridge's own 0/5 V sources) is the stub pll_analog,
 // simulated in ngspice by cocotbext-ams.
 `timescale 1 ns / 100 ps

@@ -1,4 +1,4 @@
-PLL plots from the cocotbext-ams Verilator run (pll_verilator.raw, made by vcd2raw.py)
+PLL plots from the cocotbext-ams Verilator run (pll_verilator.raw, made by ../vcd2raw.py)
 * Interactive: ngspice -i plot_verilator.sp (needs a terminal: plot is ignored in batch mode)
 .control
 load pll_verilator.raw

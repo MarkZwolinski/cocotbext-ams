@@ -1,4 +1,4 @@
--- The digital side of pll.va (examples/pll) in VHDL: reference clock (100 kHz), phase detector P0, counter
+-- The digital side of the PLL (pll.va in Zwolinski 2009; see ../README.md) in VHDL: reference clock (100 kHz), phase detector P0, counter
 -- C0. The analogue part (L0, L1, V0) is the stub pll_analog, simulated in ngspice by cocotbext-ams.
 library ieee;
 use ieee.std_logic_1164.all;

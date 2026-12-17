@@ -1,0 +1,18 @@
+// vco.va as an analogue model (Verilog-A has no digital output or # delays): phase = integral of frequency,
+// output a 0..5 V square wave from sin(2*pi*phase). Frequency law unchanged.
+`include "disciplines.vams"
+`include "constants.vams"
+module vco(Ina, Inb, vout);
+inout Ina, Inb, vout;
+electrical Ina, Inb, vout, ph;
+parameter real gain = 5e5;
+parameter real fnom = 2.5e5;
+parameter real vc = 2.5;
+real frequency;
+analog begin
+  frequency = fnom + (V(Ina) - V(Inb) - vc) * gain;
+  if (frequency <= 0.0) frequency = fnom;
+  I(ph) <+ ddt(V(ph)) - frequency*1e-3;   // V(ph) = phase in kcycles (1 mV per cycle); no DC solution: run .tran with uic
+  V(vout) <+ 2.5 + 2.5*tanh(20*sin(`M_TWO_PI*V(ph)*1e3));
+end
+endmodule
