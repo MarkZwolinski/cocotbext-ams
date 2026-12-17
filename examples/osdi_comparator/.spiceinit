@@ -1,0 +1,2 @@
+* Read by libngspice at start-up (from the current folder): load the Verilog-A comparator ("osdi", not "pre_osdi": the pre_ form is for .control blocks).
+osdi cmp.osdi

@@ -1,0 +1,9 @@
+// Verilog-A comparator for the OSDI example: out = V(vdd) when inp > inn, V(vss) otherwise (smooth tanh edge).
+// Compiled to cmp.osdi by OpenVAF (openvaf-r) and loaded into ngspice by .spiceinit (pre_osdi).
+`include "disciplines.vams"
+module vcmp(inp, inn, out, vdd, vss);
+  input inp, inn, vdd, vss; output out;
+  electrical inp, inn, out, vdd, vss;
+  parameter real gain = 100 from (0:inf);
+  analog V(out, vss) <+ V(vdd, vss) * 0.5 * (1 + tanh(gain * (V(inp) - V(inn))));
+endmodule
