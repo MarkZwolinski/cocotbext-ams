@@ -1,0 +1,21 @@
+// Instrument: Hann-weighted average of V(a) - V(b) over [t_from, t_to], times `scale`
+// (e.g. scale=1e6 for a follower's offset in uV).  Result on node res
+// (valid after t_to).
+`include "disciplines.vams"
+`include "constants.vams"
+module va_average(a, b, res);
+  input a, b; output res; electrical a, b, res;
+  parameter real scale = 1e6;
+  parameter real t_from = 0;
+  parameter real t_to = 1;
+  parameter real max_step = 1;   // limit on the time step inside the window
+  real w;
+  analog begin
+    // Hann window: zero value and slope at both ends, so no error from the edges;
+    // over whole periods it leaks nothing into the harmonics; its mean is 1
+    w = ($abstime >= t_from && $abstime <= t_to)
+        ? 1 - cos(2 * `M_PI * ($abstime - t_from) / (t_to - t_from)) : 0;
+    if (w) $bound_step(max_step);
+    V(res) <+ scale * idt(w * V(a, b), 0) / max(t_to - t_from, 1e-30);
+  end
+endmodule

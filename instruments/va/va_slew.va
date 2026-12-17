@@ -1,0 +1,27 @@
+// Instrument: slew rate (V/us) between the crossings of levels a and b of V(out)
+// inside the window [t_from, t_to] (one edge).  rise=1 for a rising edge
+// (a < b), rise=0 for a falling one (a > b).  The time step inside the window
+// is at most max_step, which sets the resolution.  Result on node res.
+`include "disciplines.vams"
+`include "hold.vams"
+module va_slew(out, res);
+  input out; output res; electrical out, res;
+  electrical ta, tb;
+  parameter real a = 0.6;
+  parameter real b = 0.9;
+  parameter integer rise = 1;
+  parameter real t_from = 0;
+  parameter real t_to = 1;
+  parameter real max_step = 0.1e-9;
+  real inwin, below_a, below_b;
+  analog begin
+    inwin = ($abstime >= t_from && $abstime <= t_to);
+    if (inwin) $bound_step(max_step);
+    below_a = rise ? (V(out) < a) : (V(out) > a);
+    below_b = rise ? (V(out) < b) : (V(out) > b);
+    // the last times before each level, in us
+    `HOLD(ta, inwin && below_a, 1e6 * $abstime, 0)
+    `HOLD(tb, inwin && below_b, 1e6 * $abstime, 0)
+    V(res) <+ abs(b - a) / max(V(tb) - V(ta), 1e-9);
+  end
+endmodule

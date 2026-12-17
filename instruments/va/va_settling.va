@@ -1,0 +1,28 @@
+// Instrument: settling time (ns).  The step time is the last time V(in) is on
+// the starting side of `mid` (inside [t_from, t_to]); the settled time is the
+// last time |V(out) - final| > tol.  The time step inside the window is at
+// most max_step, which sets the resolution.  Result on node res.
+`include "disciplines.vams"
+`include "hold.vams"
+module va_settling(in, out, res);
+  input in, out; output res; electrical in, out, res;
+  electrical tstep, tset;
+  parameter real mid = 0.9;
+  parameter integer rise = 1;
+  parameter real final = 0.95;
+  parameter real tol = 1e-3;
+  parameter real t_from = 0;
+  parameter real t_to = 1;
+  parameter real max_step = 0.1e-9;
+  real inwin, e;
+  analog begin
+    inwin = ($abstime >= t_from && $abstime <= t_to);
+    if (inwin) $bound_step(max_step);
+    e = V(out) - final;
+    // times in us
+    `HOLD(tstep, inwin && (rise ? V(in) < mid : V(in) > mid), 1e6 * $abstime, 0)
+    // the last time outside the band
+    `HOLD(tset, inwin && abs(e) > tol, 1e6 * $abstime, 0)
+    V(res) <+ (V(tset) - V(tstep)) * 1e3;
+  end
+endmodule

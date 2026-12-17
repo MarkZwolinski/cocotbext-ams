@@ -25,6 +25,10 @@ dependencies = [
 dev = [
     "pytest",
 ]
+# cocotbext.ams.instruments (measurement instruments)
+instruments = [
+    "numpy",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]

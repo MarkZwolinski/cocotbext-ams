@@ -1,0 +1,28 @@
+// Instrument: tracking limit (V).  error = V(out) - (gain*V(in) + offs).  From
+// t_from on, the result is the last value of the x node (x_out=0: V(in),
+// x_out=1: V(out)) before |error - error(t_from)| first exceeds tol.
+// Result on node res.
+`include "disciplines.vams"
+`include "hold.vams"
+module va_tracking(in, out, res);
+  input in, out; output res; electrical in, out, res;
+  electrical e0, lat, x;
+  parameter real gain = 1;
+  parameter real offs = 0;
+  parameter real tol = 0.010;
+  parameter real t_from = 0;
+  parameter integer x_out = 0;
+  real e, started, out_band;
+  analog begin
+    e = V(out) - (gain * V(in) + offs);
+    started = $abstime >= t_from;
+    `HOLD(e0, !started, e, 0)
+    // latch: tracks 1 while the error is outside the band, holds otherwise, so it
+    // stays 1 from the first time the error leaves the band.  (A condition on V(lat)
+    // itself makes Newton flip at the switch: "timestep too small".)
+    out_band = started && abs(e - V(e0)) > tol;
+    `HOLD(lat, out_band, 1.0, 0)
+    `HOLD(x, !out_band && V(lat) < 0.5, x_out ? V(out) : V(in), 0)
+    V(res) <+ V(x);
+  end
+endmodule
