@@ -20,10 +20,20 @@ DIGITAL = {"ref_clk": "ref_clk", "up_d": "up_d", "down_d": "down_d", "VCO_out": 
 def read_vcd(path, wanted, top_only):
     """Return {name: [(t_ps, value), ...]} for the wanted names. top_only: only signals of the top scope."""
     ids, out, depth, t = {}, {n: [] for n in wanted}, 0, 0
+    scale, in_ts = 1.0, False           # times are converted to ps; GHDL writes fs, Verilator/Icarus ps
     with open(path) as f:
         for line in f:
             p = line.split()
             if not p:
+                continue
+            if p[0] == "$timescale" or in_ts:
+                words = " ".join(p).replace("$timescale", "").replace("$end", "").split()
+                if words:
+                    txt = "".join(words)
+                    num = "".join(c for c in txt if c.isdigit()) or "1"
+                    unit = txt[len(num):]
+                    scale = int(num) * {"fs": 1e-3, "ps": 1.0, "ns": 1e3, "us": 1e6, "ms": 1e9, "s": 1e12}[unit]
+                in_ts = "$end" not in p
                 continue
             if p[0] == "$scope":
                 depth += 1
@@ -33,10 +43,12 @@ def read_vcd(path, wanted, top_only):
                 name, kind = p[4], p[1]
                 # analogue file: its real signals (it also has a digitised vco_out wire: skip it);
                 # digital file: wires of the top scope only (sub-module ports repeat the names)
+                # names in any case: GHDL writes VHDL names in lower case (vco_div for VCO_div)
+                name = {w.lower(): w for w in wanted}.get(name.lower(), name)
                 if name in wanted and (kind == "real" if not top_only else depth == 1):
                     ids[p[3]] = name
             elif line[0] == "#":
-                t = int(line[1:])
+                t = int(line[1:]) * scale
             elif line[0] == "r" and len(p) == 2 and p[1] in ids:
                 out[ids[p[1]]].append((t, float(p[0][1:])))
             elif line[0] in "01xXzZ" and len(p) == 1 and line[1:].strip() in ids:
@@ -58,7 +70,7 @@ def main(analog_vcd, digital_vcd, raw):
         for t, _ in ch:
             grid.add(t)
             if t > 0:
-                grid.add(t - 1)          # 1 ps before the change: the old value, so the edge is a step
+                grid.add(t - 0.5)        # 0.5 ps before the change: the old value, so the edge is a step
     grid = sorted(grid)
 
     def hold(ch):                        # sample-and-hold onto the grid

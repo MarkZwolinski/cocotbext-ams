@@ -1,6 +1,7 @@
 """cocotb test for the PLL from examples/pll (Verilog-AMS + SystemVerilog) under cocotbext-ams.
 
-Digital (Verilator): pll_top with the reference clock (100 kHz), phase_detector and counter #(5).
+Digital (Verilator or Icarus: pll_top.sv; GHDL: the VHDL translation, pll_top.vhd): the reference clock
+(100 kHz), phase_detector and counter #(5).
 Analogue (ngspice): loop filters and VCO as Verilog-A (OSDI). The loop should lock with the counter output
 VCO_div at the reference frequency, 100 kHz, and the VCO at 6 x 100 kHz.
 """
@@ -59,8 +60,10 @@ async def test_pll_lock(dut):
 
     # Power-on state for the phase detector, which has no reset: start in A (0). In a four-state simulator
     # (Icarus) its enum starts at X, no case item matches X, and it stays X; Verilator starts it at 0 anyway.
-    dut.P0.present_state.value = 0
-    dut.P0.next_state.value = 0
+    # Not needed for the VHDL translation (SIM=ghdl): a VHDL enumeration starts at its leftmost value, A.
+    if "ghdl" not in cocotb.SIM_NAME.lower():
+        dut.P0.present_state.value = 0
+        dut.P0.next_state.value = 0
 
     await bridge.start(duration_ns=DURATION_NS, analog_vcd="pll_analog.vcd", vcd_nodes=["x1.up", "x1.down"])
 
