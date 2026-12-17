@@ -18,7 +18,7 @@ results enter the same report through :func:`parse_instr_lines` and
 from cocotbext.ams.instruments.base import Instrument, Result, NotMeasured
 from cocotbext.ams.instruments.data import BridgeData, RawData
 from cocotbext.ams.instruments.report import Report, parse_instr_lines
-from cocotbext.ams.instruments.opgate import OperatingPointGate
+from cocotbext.ams.instruments.opgate import OperatingPointGate, SaturationRange
 from cocotbext.ams.instruments.dc import SupplyCurrent, Offset, HeldNode
 from cocotbext.ams.instruments.ac import (
     DcGain, UnityGainFrequency, GainBandwidth, PhaseMargin, GainMargin,
@@ -30,7 +30,7 @@ from cocotbext.ams.instruments.tran import (
 
 __all__ = [
     "Instrument", "Result", "NotMeasured", "BridgeData", "RawData", "Report",
-    "parse_instr_lines", "OperatingPointGate", "SupplyCurrent", "Offset",
+    "parse_instr_lines", "OperatingPointGate", "SaturationRange", "SupplyCurrent", "Offset",
     "HeldNode", "DcGain", "UnityGainFrequency", "GainBandwidth", "PhaseMargin",
     "GainMargin", "CommonModeRejection", "SupplyRejection",
     "ClosedLoopBandwidth", "SlewRate", "SettlingTime", "Overshoot",

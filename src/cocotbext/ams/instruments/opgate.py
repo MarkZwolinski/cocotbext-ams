@@ -56,3 +56,45 @@ class OperatingPointGate(Instrument):
         if bad:
             res.note = "failing: " + ", ".join(bad)
         return res
+
+
+class SaturationRange(Instrument):
+    """The last value of a swept DC source at which every device is saturated.
+
+    Works on a DC sweep (``dc <source> <from> <to> <step>``) run with the
+    devices' ``vds`` and ``vdsat`` saved (``save all @dev[vds] @dev[vdsat] ...``);
+    the sweep starts inside the range (e.g. at Vcm) and goes outward.  The
+    limit is interpolated where the smallest margin |vds| - |vdsat| reaches 0.
+    One end of the input common-mode range of a follower, for example.
+    """
+
+    unit = "V"
+
+    def __init__(self, name: str, devices: list[str], *, kind: str = "dc", sweep: str = "v-sweep",
+                 margin: float = 0.0, **kw: Any) -> None:
+        super().__init__(name, **kw)
+        self.devices, self.kind, self.sweep, self.margin = devices, kind, sweep, margin
+        self._note = ""
+
+    def measure(self, data: Any):
+        self._note = ""
+        res = super().measure(data)
+        if self._note and not res.note:
+            res.note = self._note
+        return res
+
+    def compute(self, data: Any) -> float:
+        x = np.real(data.vec(self.kind, self.sweep))
+        m = np.full(len(x), np.inf)
+        for dev in self.devices:
+            vds = np.abs(np.real(data.vec(self.kind, f"{dev}[vds]")))
+            vdsat = np.abs(np.real(data.vec(self.kind, f"{dev}[vdsat]")))
+            m = np.minimum(m, vds - vdsat - self.margin)
+        if m[0] <= 0:
+            raise NotMeasured("not saturated at the start of the sweep")
+        bad = np.nonzero(m <= 0)[0]
+        if len(bad) == 0:
+            self._note = "saturated over the whole sweep: its end reported"
+            return float(x[-1])
+        k = bad[0]
+        return float(x[k - 1] + (x[k] - x[k - 1]) * m[k - 1] / (m[k - 1] - m[k]))

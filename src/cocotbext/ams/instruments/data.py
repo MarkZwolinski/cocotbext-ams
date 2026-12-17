@@ -56,7 +56,13 @@ class BridgeData:
         if plot is None:
             raise NotMeasured(f"no {kind} analysis has been run (or marked)")
         if name.startswith("@"):
-            # Device parameters are not stored vectors: copy into one
+            # A device parameter saved during the analysis (save @dev[p]) is a vector;
+            # otherwise copy its present value into one
+            for cand in _candidates(name):
+                try:
+                    return np.atleast_1d(self.bridge.get_vector(f"{plot}.{cand}"))
+                except (KeyError, ValueError):
+                    continue
             self.bridge.command(f"setplot {plot}")
             self.bridge.command(f"let instr_tmp = {name}")
             return np.atleast_1d(self.bridge.get_vector(f"{plot}.instr_tmp"))

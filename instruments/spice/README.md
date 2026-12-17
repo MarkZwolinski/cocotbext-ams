@@ -13,6 +13,10 @@ Python, `cocotbext.ams.instruments.parse_instr_lines` reads the lines into the s
 circuit under test would vanish ("no such device"). Every fragment therefore starts with `remcirc`, which removes
 that empty circuit; the circuit under test and the current plot are then as before.
 
+ngspice lowercases the lines of a deck as it reads them, quotes or not (commands sent through
+cocotbext-ams are not changed), so in a deck give the fragments' folder as a relative or all-lowercase
+path, e.g. `set idir = ../../instruments/spice`.
+
 Every fragment also needs `inst_name`, the label printed in the result. Node names are written without `v()`.
 Each fragment leaves the current plot as it found it.
 
@@ -33,6 +37,7 @@ Each fragment leaves the current plot as it found it.
 | `overshoot.sp` | tran | `inst_out`, `inst_step`, `inst_initial`, `inst_final` | % |
 | `cl_gain.sp` | tran | `inst_out`, `inst_in`, `inst_f0`, `inst_from`, `inst_to` (whole periods) | V/V |
 | `thd.sp` | tran | `inst_out`, `inst_f0`, `inst_from`, `inst_to`, `inst_nh` (the highest harmonic) | % |
+| `sat_range.sp` | none (steps the source with `alter` + `op`) | `inst_src` (a DC source), `inst_devs`, `inst_from`, `inst_to`, `inst_step` | V |
 | `va_result.sp` | tran | `inst_node` (a Verilog-A instrument's result node), `inst_unit` | as given |
 | `tracking.sp` | tran | `inst_out`, `inst_in`, `inst_gain`, `inst_offs`, `inst_tol`, `inst_from`, `inst_x` (the node to report: the input node for ICMR, the output node for swing) | V |
 

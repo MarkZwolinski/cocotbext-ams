@@ -10,7 +10,7 @@ import pytest
 from cocotbext.ams.instruments import (
     THD, ClosedLoopBandwidth, ClosedLoopGain, CommonModeRejection, DcGain, GainBandwidth,
     GainMargin, Offset, OperatingPointGate, Overshoot, PhaseMargin, RawData, Report, Result,
-    SettlingTime, SlewRate, SupplyCurrent, SupplyRejection, TrackingLimit, UnityGainFrequency,
+    SaturationRange, SettlingTime, SlewRate, SupplyCurrent, SupplyRejection, TrackingLimit, UnityGainFrequency,
     parse_instr_lines,
 )
 
@@ -136,3 +136,21 @@ def test_rawdata_from_ngspice(tmp_path):
     fc = 1 / (2 * math.pi * 1e3 * 1e-9) / 1e6
     assert ClosedLoopBandwidth("b", "v(out)").measure(d).value == pytest.approx(fc, rel=0.01)
     assert d.scale("tran")[-1] == pytest.approx(5e-6)
+
+
+def test_saturation_range():
+    # a sweep from 0.9 V down: device a's margin reaches 0 at 0.7 V, device b's at 0.5 V
+    x = np.linspace(0.9, 0.0, 181)
+    dc = {"v-sweep": x,
+          "@a[vds]": 0.3 * np.ones_like(x), "@a[vdsat]": 0.3 - (x - 0.7),
+          "@b[vds]": -(0.2 + (x - 0.5)), "@b[vdsat]": -0.2 * np.ones_like(x)}
+    r = SaturationRange("lo", ["@a", "@b"]).measure(Fake(dc=dc))
+    assert r.value == pytest.approx(0.7, abs=1e-9)
+    # never leaves saturation: the end of the sweep, with a note
+    dc["@a[vdsat]"] = 0.1 * np.ones_like(x)
+    dc["@b[vds]"] = -np.ones_like(x)
+    r = SaturationRange("lo", ["@a", "@b"]).measure(Fake(dc=dc))
+    assert r.value == pytest.approx(0.0) and "whole sweep" in r.note
+    # not saturated at the start
+    dc["@a[vds]"] = 0.05 * np.ones_like(x)
+    assert SaturationRange("lo", ["@a"]).measure(Fake(dc=dc)).value is None
