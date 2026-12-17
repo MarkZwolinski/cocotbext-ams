@@ -1,4 +1,4 @@
--- VHDL translation of phase_detector.sv (Mark Zwolinski, 24/07/08): asynchronous phase detector.
+-- VHDL version of phase_detector.sv (Mark Zwolinski, 24/07/08): asynchronous phase detector.
 -- present_state follows next_state after 1 ns (the SystemVerilog "assign #1ns"). As a VHDL enumeration,
 -- present_state starts at its leftmost value, A, so no power-on state is needed (unlike Icarus's X).
 library ieee;

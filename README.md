@@ -104,7 +104,7 @@ register, and done signal (bottom).*
 | **Upstream pull request #2 merged** (bridge robustness, by LewisLiuLiuLiu) | Catches `CancelledError`/`RuntimeError` in the ngspice callback and at shutdown, never waits less than 1 ps, and **turns off event-driven threshold-crossing detection** (`_check_crossings` returns at once) to cut sync overhead. Analog outputs therefore reach the digital side only at the sync interval, and the digitized `wire` signals in the analog VCD stay 0. |
 | **Examples fixed and run under Verilator** (`examples/pll`, `examples/sar_adc`) | The SAR ADC was redesigned around a behavioral comparator; both write VCD traces. |
 | **New example: `examples/osdi_comparator`** | A Verilog-A comparator compiled by OpenVAF and loaded into ngspice through OSDI. |
-| **New example: `examples/pll_ams`** | A PLL with a SystemVerilog phase detector and counter, Verilog-A loop filters and VCO, run under Verilator, Icarus and GHDL (VHDL translation), with ngspice plots. |
+| **New example: `examples/pll_ams`** | A PLL with a SystemVerilog phase detector and counter, Verilog-A loop filters and VCO, run under Verilator, Icarus and GHDL (VHDL version), with ngspice plots. |
 
 ## Prerequisites
 
@@ -350,7 +350,7 @@ end architecture stub;
 ```
 
 GHDL writes VHDL names in lower case and its VCD in femtoseconds (Verilator and
-Icarus write picoseconds). See `examples/pll_ams` (`make SIM=ghdl`).
+Icarus write picoseconds). See `examples/pll_ams/vhdl` (`make`).
 
 ## Viewing waveforms
 
@@ -363,10 +363,12 @@ Verilator, `$dumpvars` for Icarus, `--vcd=` for GHDL). Two ways to view them:
 - **ngspice's own plot windows**, which draw analog waveforms better:
   `examples/pll_ams/vcd2raw.py` merges the analog and digital VCDs into one
   ngspice raw file (digital signals as 0/VDD steps, reading each file's
-  timescale), and `plot_<sim>.sp` loads it and opens the plots:
+  timescale), and the `plot_<sim>.sp` script in the example's `sv/` or `vhdl/`
+  folder loads it and opens the plots:
 
   ```bash
-  python3 vcd2raw.py pll_analog_verilator.vcd pll_top_verilator.vcd pll_verilator.raw
+  cd examples/pll_ams/sv
+  python3 ../vcd2raw.py pll_analog_verilator.vcd pll_top_verilator.vcd pll_verilator.raw
   ngspice -i plot_verilator.sp
   ```
 
@@ -448,17 +450,20 @@ paths, runtime analog control, VCD export and waveform viewing.
 
 ## Examples
 
-Each example runs with `make` (Verilator by default) in its folder.
+Each example runs with `make` in its folder: Verilator by default, GHDL for `examples/pll_ams/vhdl`.
 
 | Example | What it shows | Simulators |
 |---------|---------------|------------|
 | [`examples/sar_adc/`](examples/sar_adc/) | 10-bit SAR conversion: behavioral SPICE comparator, binary search in Python with `set_analog_input()` and `get_analog_voltage()` | Verilator |
 | [`examples/pll/`](examples/pll/) | Charge-pump PLL with a behavioral VCO, read through `get_analog_voltage()` | Verilator |
 | [`examples/osdi_comparator/`](examples/osdi_comparator/) | Verilog-A comparator (`cmp.va`) compiled by OpenVAF and loaded through `.spiceinit`; a 10-bit SAR search on it | Verilator |
-| [`examples/pll_ams/`](examples/pll_ams/) | PLL: SystemVerilog phase detector and divide-by-6 counter (with a VHDL translation), Verilog-A loop filters and VCO through OSDI; checks lock at 600 kHz / 100 kHz; ngspice plots | Verilator, Icarus (`SIM=icarus`), GHDL (`SIM=ghdl`) |
+| [`examples/pll_ams/sv/`](examples/pll_ams/sv/) | PLL from Zwolinski, *Digital System Design with SystemVerilog* (2009): SystemVerilog phase detector and divide-by-6 counter, Verilog-A loop filters and VCO through OSDI; checks lock at 600 kHz / 100 kHz; ngspice plots | Verilator, Icarus (`SIM=icarus`) |
+| [`examples/pll_ams/vhdl/`](examples/pll_ams/vhdl/) | The same PLL with a VHDL version of the phase detector and counter | GHDL |
 
-`examples/pll_ams/run_both.sh` runs the PLL under all three simulators and
-keeps each one's VCDs. In all three the loop locks with the VCO at 599.5 kHz
+For the PLL, `examples/pll_ams/sv/run_both.sh` runs the SystemVerilog version
+under Verilator and Icarus and keeps each one's VCDs; `make` in
+`examples/pll_ams/vhdl` runs the VHDL version under GHDL. See
+[`examples/pll_ams/README.md`](examples/pll_ams/README.md). In all three the loop locks with the VCO at 599.5 kHz
 and the divider at 99.9 kHz (400-500 µs), and the loop-filter voltages agree
 to within 0.01 mV. The same design run as an ngspice `d_cosim` netlist
 differs by at most about 1 mV, from the 10 ns sync interval.
@@ -565,7 +570,7 @@ analog results with `get_analog_voltage()`.
 A SystemVerilog `enum` starts at X in Icarus (0 in Verilator). If a state
 machine has no reset, no `case` item matches X and it never leaves it. Give
 it a reset, or set the state from the test at time 0
-(`dut.P0.present_state.value = 0`), as `examples/pll_ams` does. A VHDL
+(`dut.P0.present_state.value = 0`), as `examples/pll_ams/sv` does. A VHDL
 enumeration starts at its first value, so the VHDL version needs neither.
 
 ### `#` delays ignored (Icarus)

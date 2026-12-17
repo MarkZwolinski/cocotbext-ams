@@ -1,4 +1,4 @@
-"""cocotb test for the PLL (VHDL translation of the digital part) under cocotbext-ams.
+"""cocotb test for the PLL (VHDL version of the digital part) under cocotbext-ams.
 
 Digital (VHDL, under GHDL): pll_top.vhd with the reference clock (100 kHz), phase_detector and
 counter (N => 5).

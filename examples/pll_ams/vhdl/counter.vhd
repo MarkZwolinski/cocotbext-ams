@@ -1,4 +1,4 @@
--- VHDL translation of counter.sv (Mark Zwolinski, 17/09/07): count is 1 for one clock in every N+1.
+-- VHDL version of counter.sv (Mark Zwolinski, 17/09/07): count is 1 for one clock in every N+1.
 -- cnt starts at 0 (the SystemVerilog "integer cnt = 0"); count has no initial value ('U', like reg's X).
 library ieee;
 use ieee.std_logic_1164.all;

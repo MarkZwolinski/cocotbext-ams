@@ -70,7 +70,7 @@ Verilog-AMS D/A converters (`dac.va`), loop filters (`lpf.va`) and a VCO
 | Folder | Digital part | HDL simulators | Run |
 |--------|--------------|----------------|-----|
 | [`sv/`](sv/) | The book's SystemVerilog, unchanged, with `pll_top.sv` (the digital half of `pll.va`) | Verilator (default), Icarus Verilog | `make`, `make SIM=icarus`, or `./run_both.sh` |
-| [`vhdl/`](vhdl/) | A VHDL translation of the same files | GHDL | `make` |
+| [`vhdl/`](vhdl/) | A VHDL version of the same files | GHDL | `make` |
 
 Both folders share the same analogue part (`pll_analog.sp`, `lpf.va`, `vco.va`,
 `.spiceinit`) and the same test (`test_pll_ams.py`), and each is complete on
@@ -112,9 +112,9 @@ its own.
   `` `timescale ``. Under Icarus a file without one gets a 1 s time unit, and
   `assign #1ns` rounds to 0, so `pll_top.sv` (which has one) is compiled first.
 
-## The VHDL translation
+## The VHDL version
 
-The translation follows the SystemVerilog closely:
+The VHDL version follows the SystemVerilog closely:
 
 - `assign #1ns present_state = next_state` becomes
   `present_state <= next_state after 1 ns` (both are inertial delays).
