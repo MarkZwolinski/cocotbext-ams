@@ -3,8 +3,10 @@
 * Inputs driven from cocotb (or by PWL sources in plain_closed_loop.cir):
 *   vstep  slew follower input: 0.5 V, 1.0 V at 2 us, 0.5 V at 3 us
 *   vset   settling follower input: 0.85 V, 0.95 V at 2 us
-*   vrup   ramp 0.9 -> 1.8 V over 10..55 us (ICMR top, swing bottom)
-*   vrdn   ramp 0.9 -> 0 V over 10..55 us (ICMR bottom, swing top)
+*   vrup   ramp 0.9 -> 1.8 V over 10..910 us, 1 V/ms (ICMR top, swing bottom)
+*   vrdn   ramp 0.9 -> 0 V over 10..910 us, 1 V/ms (ICMR bottom, swing top)
+*   The ramp rate matters: the tail current collapses at low inputs, so a faster ramp
+*   gives a narrower ICMR (see README).  1 V/ms is the authors' rate.
 * The vdd/vss ports are the bridge's; each copy has its own supply source.
 .include duth_opamp.spice
 .subckt closed_loop vstep vset vrup vrdn vdd vss

@@ -44,6 +44,15 @@ async def open_loop(dut):
         dut._log.warning(f"operating point gate failed ({gate.note}): no AC analysis")
     rep.add(*B.open_loop_ac(data, gate))
 
+    # 4. DC: the input common-mode range from saturation; the SPICE form steps the source
+    #    itself, the Python form reads DC sweeps run with the devices' vds and vdsat saved
+    lines += spice(bridge, "open_loop_dc.sp")
+    bridge.command(B.sat_sweep_save())
+    for end, to in (("lo", 0), ("hi", 1.8)):
+        bridge.command(f"dc v.x1.vin_sat 0.9 {to} {0.005 if to > 0.9 else -0.005}")
+        data.mark("dc")
+        rep.add(*B.open_loop_dc(data, end))
+
     finish(rep, lines, "open_loop", dut._log)
     dut._log.info(f"done in {time.time() - t0:.1f} s")
     assert gate.passed, f"operating point gate: {gate.note}"

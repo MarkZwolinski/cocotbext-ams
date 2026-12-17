@@ -23,5 +23,13 @@ source measure/open_loop_op.sp
 ac dec 40 0.1 1e9
 write plain_open_loop_ac.raw
 source measure/open_loop_ac.sp
+* 4. DC: the input common-mode range from saturation (SPICE form), then the DC sweeps
+*    with the devices' vds and vdsat saved, for the Python form (run_on_raw.py)
+source measure/open_loop_dc.sp
+save all @m.x1.xsat.xm1.msky130_fd_pr__nfet_01v8_lvt[vds] @m.x1.xsat.xm1.msky130_fd_pr__nfet_01v8_lvt[vdsat] @m.x1.xsat.xm2.msky130_fd_pr__nfet_01v8_lvt[vds] @m.x1.xsat.xm2.msky130_fd_pr__nfet_01v8_lvt[vdsat] @m.x1.xsat.xm3.msky130_fd_pr__pfet_01v8[vds] @m.x1.xsat.xm3.msky130_fd_pr__pfet_01v8[vdsat] @m.x1.xsat.xm4.msky130_fd_pr__pfet_01v8[vds] @m.x1.xsat.xm4.msky130_fd_pr__pfet_01v8[vdsat] @m.x1.xsat.xm5.msky130_fd_pr__nfet_01v8[vds] @m.x1.xsat.xm5.msky130_fd_pr__nfet_01v8[vdsat] @m.x1.xsat.xm6.msky130_fd_pr__nfet_01v8[vds] @m.x1.xsat.xm6.msky130_fd_pr__nfet_01v8[vdsat] @m.x1.xsat.xm7.msky130_fd_pr__pfet_01v8[vds] @m.x1.xsat.xm7.msky130_fd_pr__pfet_01v8[vdsat]
+dc v.x1.vin_sat 0.9 0 -0.005
+write plain_open_loop_dc_lo.raw
+dc v.x1.vin_sat 0.9 1.8 0.005
+write plain_open_loop_dc_hi.raw
 .endc
 .end

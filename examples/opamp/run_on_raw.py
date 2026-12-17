@@ -23,6 +23,8 @@ def main() -> int:
     ol = RawData(*(HERE / f"plain_open_loop_{k}.raw" for k in ("tran", "op", "ac")))
     op = B.open_loop_op(ol)
     rep.add(*op, *B.open_loop_ac(ol, op[0]))
+    for end in ("lo", "hi"):
+        rep.add(*B.open_loop_dc(RawData(HERE / f"plain_open_loop_dc_{end}.raw"), end))
     rep.add(*B.from_instr_lines((HERE / "plain_open_loop.log").read_text().splitlines()))
     cl = RawData(*(HERE / f"plain_closed_loop_{k}.raw" for k in ("tran", "op", "ac")))
     rep.add(*B.closed_loop_tran(cl, t_step=2.0005e-6))

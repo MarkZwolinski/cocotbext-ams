@@ -13,7 +13,7 @@ import yaml
 from cocotbext.ams.instruments import (
     THD, ClosedLoopBandwidth, ClosedLoopGain, CommonModeRejection, DcGain, GainBandwidth,
     GainMargin, Offset, OperatingPointGate, Overshoot, Result, SettlingTime, SlewRate,
-    SupplyCurrent, SupplyRejection, TrackingLimit, UnityGainFrequency, PhaseMargin,
+    SaturationRange, SupplyCurrent, SupplyRejection, TrackingLimit, UnityGainFrequency, PhaseMargin,
     parse_instr_lines,
 )
 
@@ -61,6 +61,22 @@ def open_loop_ac(data, gate_result: Result) -> list[Result]:
         SupplyRejection("psrr_p", o, "v(x1.out_psp)", f0=1, **g, **lim("psrr_p")),
         SupplyRejection("psrr_n", o, "v(x1.out_psn)", f0=1, **g, **lim("psrr_n")),
     ], data)
+
+
+def sat_devices(copy: str) -> list[str]:
+    return [f"@m.x1.{copy}.{d}" for d in AMP]
+
+
+def sat_sweep_save(copy: str = "xsat") -> str:
+    """The save command for a DC sweep the saturation instruments can read."""
+    return "save all " + " ".join(f"{d}[{p}]" for d in sat_devices(copy) for p in ("vds", "vdsat"))
+
+
+def open_loop_dc(data, end: str) -> list[Result]:
+    """One end ("lo" or "hi") of the input common-mode range from saturation, on a DC sweep of
+    v.x1.vin_sat from Vcm towards that rail."""
+    name = f"icmr_sat_{end}"
+    return measure([SaturationRange(name, sat_devices("xsat"), **lim(name))], data)
 
 
 # --- closed loop -----------------------------------------------------------------------

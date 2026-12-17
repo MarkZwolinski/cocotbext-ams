@@ -12,12 +12,12 @@ VDD vdd 0 1.8
 VSS vss 0 0
 VSTEP vstep 0 pwl(0 0.5 2u 0.5 2.001u 1.0 3u 1.0 3.001u 0.5)
 VSET vset 0 pwl(0 0.85 2u 0.85 2.001u 0.95)
-VRUP vrup 0 pwl(0 0.9 10u 0.9 55u 1.8)
-VRDN vrdn 0 pwl(0 0.9 10u 0.9 55u 0)
+VRUP vrup 0 pwl(0 0.9 10u 0.9 910u 1.8)
+VRDN vrdn 0 pwl(0 0.9 10u 0.9 910u 0)
 .control
 set idir = ../../instruments/spice
 * 1. transient from the operating point (no uic)
-tran 10n 60u
+tran 10n 915u
 write plain_closed_loop_tran.raw
 * the settling step time: the middle of the 1 ns PWL edge
 set inst_step = 2.0005u

@@ -24,7 +24,9 @@ measurements:
   cl_gain:         {unit: V/V,  note: "inverting, G = -1 (100 kohm), 0.4 V at 100 kHz; no published value"}
   thd:             {unit: "%",  note: "same stage, harmonics 2-5; no published value"}
   cl_bandwidth:    {unit: MHz,  ref: 24.02, note: "unity follower, -3 dB"}
-  icmr_hi:         {unit: V,    ref: 1.425, note: "follower error within 10 mV of its value at Vcm"}
+  icmr_hi:         {unit: V,    ref: 1.425, note: "follower, 1 V/ms ramp, error within 10 mV of its value at Vcm"}
   icmr_lo:         {unit: V,    ref: 0.2298}
-  swing_hi:        {unit: V,    ref: 1.745, note: "inverting G = -1, error within 10 mV"}
+  swing_hi:        {unit: V,    ref: 1.745, note: "inverting G = -1, 1 V/ms ramp, error within 10 mV"}
   swing_lo:        {unit: V,    ref: 0.007245}
+  icmr_sat_lo:     {unit: V,    note: "follower, DC: last input with M1-M7 saturated; no published value"}
+  icmr_sat_hi:     {unit: V}

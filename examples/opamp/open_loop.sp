@@ -49,4 +49,9 @@ NAVG_OFS out_fol inp_fol va_offset_uv va_average_m
 .model va_average_m va_average scale=1e6 t_from=0.5u t_to=1.5u
 * ... and its supply current (uA)
 .model va_current_m va_current scale=1e6 t_from=0.5u t_to=1.5u
+* unity follower driven by a DC source: the ICMR from saturation (DC sweeps of VIN_SAT)
+VDD_SAT vdd_sat 0 1.8
+XSAT vdd_sat out_sat out_sat in_sat 0 opamp_for_symbol
+CL_SAT out_sat 0 5p
+VIN_SAT in_sat 0 0.9
 .ends open_loop
