@@ -22,7 +22,7 @@ from typing import Any
 
 import cocotb
 from cocotb._bridge import bridge, resume
-from cocotb.handle import Force, Release
+from cocotb.handle import Release
 from cocotb.triggers import Timer, ValueChange
 
 from cocotbext.ams._netlist import (
@@ -505,13 +505,16 @@ class MixedSignalBridge:
             prev_val = self._sim._prev_digital_values.get(pin_name)
             digital_val = pin.analog_to_digital(voltages, prev_value=prev_val)
 
-            # Force onto Verilog signal
+            # Write onto the Verilog stub's output reg. A plain write (deposit), not Force: Verilator
+            # ignores a VPI force on an ordinary signal (and is unreliable even on one marked
+            # forceable), while a deposit works in Verilator and Icarus alike. The stub's reg has no
+            # other driver, so a deposit holds until the next sync point.
             try:
                 handle = self._resolve_signal(block.name, pin_name)
-                handle.value = Force(digital_val)
+                handle.value = digital_val
             except AttributeError:
                 log.warning(
-                    "Cannot force signal %s.%s -- handle not found",
+                    "Cannot write signal %s.%s -- handle not found",
                     block.name, pin_name,
                 )
 
